@@ -22,7 +22,7 @@ import { useTranslation } from 'react-i18next'
 import { useTimeAgoFormatter } from '../../i18n/timeago'
 import { useUnits } from '../../units'
 import { useGetPromotedFloorplan } from '../../utils/floormaps'
-import { Http } from '../../http'
+import { Http, type RobotEvent } from '../../http'
 import type { NoGoLine, Zone } from '../../components/map/types'
 import { usePersistentMaps } from '../../loaders/resources'
 import { fetchAllGen3Boundaries, getCachedZones } from '../../loaders/gen3Boundaries'
@@ -50,9 +50,44 @@ function AlertCard({ type = 'error', icon, title, sub, action, onClick, visible 
             <div className={styles.alertText}>
                 <div className={styles.alertTitle}>{title}</div>
                 {/* Unclear of what the type should be, so as any ok */}
-                {sub && <div className={styles.alertSub}>{t(`robotErrorCode.${robotType}.${sub}` as any)}</div>}
+                {/* the code too: several codes share one text (e.g. "Reboot me") */}
+                {sub && <div className={styles.alertSub}>
+                    {t(`robotErrorCode.${robotType}.${sub}` as any, { defaultValue: sub })}
+                    {' '}<span className={styles.alertCode}>({sub})</span>
+                </div>}
             </div>
             {action && <button className={styles.alertAction} onClick={onClick}>{action}</button>}
+        </div>
+    )
+}
+
+// Last stored error/alert codes of a robot, so a message that is gone (or
+// happened while no browser was open) can still be read.
+function RecentRobotEvents({ serial, robotType, refreshKey }: { serial: string, robotType: RobotType, refreshKey: string }) {
+    const { t } = useTranslation()
+    const [events, setEvents] = useState<RobotEvent[]>([])
+    useEffect(() => {
+        let cancelled = false
+        Http.getRobotEvents(serial, 20)
+            .then(res => { if (!cancelled) setEvents(res.data.filter(e => e.kind !== 'life_stats' && e.code).slice(0, 5)) })
+            .catch(() => { /* older server without /events: show nothing */ })
+        return () => { cancelled = true }
+    }, [serial, refreshKey])
+    if (!events.length) return null
+    return (
+        <div className={styles.recentEvents}>
+            <div className={styles.recentEventsTitle}>{t('home.recentEvents')}</div>
+            <ul>
+                {events.map(e => (
+                    <li key={e.id}>
+                        <span className={styles.recentEventsTime}>{new Date(e.at * 1000).toLocaleString()}</span>{' '}
+                        {/* key is built from the robot's code, not a literal: same cast as AlertCard */}
+                        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                        {t(`robotErrorCode.${robotType}.${e.code}` as any, { defaultValue: e.code ?? '' })}{' '}
+                        <span className={styles.alertCode}>({e.code})</span>
+                    </li>
+                ))}
+            </ul>
         </div>
     )
 }
@@ -184,6 +219,11 @@ export default function Home() {
                                     if (data.data.result === 'ok') getGen3State(robot.serial, robot.name)
                                 })
                             }}
+                        />
+                        <RecentRobotEvents
+                            serial={robot.serial}
+                            robotType={RobotType.NeatoGen3}
+                            refreshKey={`${robot.error ?? ''}|${robot.alert ?? ''}`}
                         />
                     </>
                 )}

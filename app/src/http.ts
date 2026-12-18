@@ -12,6 +12,15 @@ declare module 'axios' {
 const ha_ingress = window.location.pathname.match(/^\/api\/hassio_ingress\/[^/]+/)
 export const BASE_PATH = ha_ingress ? ha_ingress[0] : ""
 
+/** GET /api/robot/<serial>/events */
+export interface RobotEvent {
+  id: number
+  at: number                    // unix seconds
+  kind: 'error' | 'alert' | 'life_stats'
+  code: string | null           // null: cleared
+  details: Record<string, unknown>
+}
+
 /** GET /api/server */
 export interface ServerInfo {
   version: string
@@ -115,6 +124,11 @@ export class Http {
 
   static getCleaning(serial: string, runId: string) {
     return instance.get(`/robot/${serial}/run/${runId}`)
+  }
+
+  /** Stored error/alert changes and run stats, newest first */
+  static getRobotEvents(serial: string, limit = 5) {
+    return instance.get<RobotEvent[]>(`/robot/${serial}/events`, { params: { limit }, skipLoader: true })
   }
 
   static deleteFloorplan(serial: string, mapId: string) {

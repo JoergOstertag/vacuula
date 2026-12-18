@@ -76,6 +76,7 @@
             "critical": "Critical",
             "error": "Error"
         },
+        "recentEvents": "Recent messages",
         "dismissAlert": "Dismiss",
         "logoAlt": "Vacuula icon",
         "locate": "Locate",

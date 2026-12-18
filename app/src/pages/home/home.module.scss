@@ -99,6 +99,32 @@
     margin-top: 2px;
 }
 
+// raw robot code next to the translated text
+.alertCode {
+    opacity: 0.7;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.95rem;
+}
+
+.recentEvents {
+    font-size: 1rem;
+    opacity: 0.85;
+    padding: 0.4rem 0.8rem;
+
+    ul {
+        margin: 0.2rem 0 0;
+        padding-left: 1.1rem;
+    }
+}
+
+.recentEventsTitle {
+    font-weight: 600;
+}
+
+.recentEventsTime {
+    opacity: 0.7;
+}
+
 .alertAction {
     font-size: 1rem;
     font-weight: 600;

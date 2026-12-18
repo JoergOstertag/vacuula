@@ -4,6 +4,7 @@ from vacuula_server import state
 import json
 import time
 from vacuula_server.state import pending_requests, put_drop_oldest
+from vacuula_server.robot_events import note_gen3_message
 import typing
 
 logger = logging.getLogger(__name__)
@@ -40,6 +41,12 @@ def robot_data(serial: str, data: bytes):
     reqId = decoded.get("reqId")
 
     logger.debug("robot_data: serial=%s eventId=%s reqId=%s data=%s", serial, eventId, reqId, data)
+
+    # keep error/alert codes; must never break the robot's stream
+    try:
+        note_gen3_message(serial, decoded)
+    except Exception:
+        logger.exception("failed to record error/alert of %s", serial)
 
     if reqId in pending_requests:
         slot = pending_requests.get(reqId)

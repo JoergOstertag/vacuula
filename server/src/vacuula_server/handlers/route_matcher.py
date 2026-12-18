@@ -6,7 +6,7 @@ import re
 from typing import Callable, Optional, Tuple, List
 
 # general
-from .app import get_robots, get_maps, get_map, get_run, post_map, post_robot, get_runs, connect_robot, post_robot_command, get_server_info, delete_floorplan, restore_floorplan
+from .app import get_robot_events, get_robots, get_maps, get_map, get_run, post_map, post_robot, get_runs, connect_robot, post_robot_command, get_server_info, delete_floorplan, restore_floorplan
 from .events import get_events
 from vacuula_server.handlers.setup import get_cert, get_log, get_log_full
 
@@ -15,7 +15,7 @@ import vacuula_server.gen4.app as gen4
 # from gen4.app import delete_demote_floorplan, get_boundaries, get_test, post_boundaries, post_update_floorplan_in_unuse, post_update_floorplan_in_use
 
 # gen3
-from vacuula_server.gen3.handlers.beehive import post_links, persistent_maps, upload_init, upload_finish
+from vacuula_server.gen3.handlers.beehive import post_links, persistent_maps, upload_init, upload_finish, post_life_stats
 from vacuula_server.gen3.handlers.nucleo import nucleo_init
 from vacuula_server.gen3.handlers.s3_upload import s3_upload
 
@@ -34,6 +34,7 @@ BEEHIVE_ROUTES: List[Tuple[str, str, Handler]] = [
     ("POST", r"/(.+)/upload_jobs", upload_init),
     ("GET", "/persistent_maps", persistent_maps),
     ("PUT", r"/(.+)/upload_jobs/(.+)", upload_finish),
+    ("POST", r"/runs/(.+)/life_stats", post_life_stats),
 ]
 
 APP_ROUTES: List[Tuple[str, str, Handler]] = [
@@ -47,6 +48,7 @@ APP_ROUTES: List[Tuple[str, str, Handler]] = [
     ("GET", r"/api/robot/(.+)/maps", get_maps),
     ("GET", r"/api/robot/(.+)/run/(.+)", get_run),
     ("GET", r"/api/robot/(.+)/runs", get_runs),
+    ("GET", r"/api/robot/(.+)/events", get_robot_events),
     ("GET", r"/api/robot/(.+)/maps/(.+)/boundaries", gen4.get_boundaries),
     ("GET", r"/api/robot/(.+)/maps/(.+)", get_map),
     ("POST", r"/api/robot/(.+)/maps/(.+)/promote", gen4.post_promote),

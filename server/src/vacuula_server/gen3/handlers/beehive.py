@@ -9,6 +9,7 @@ from vacuula_server.db import get_session, db_commit
 from vacuula_server.models.robot import Robot
 from vacuula_server.models.persistent_map import PersistentMap
 from vacuula_server.models.run import Gen3__Run
+from vacuula_server import robot_events
 import os
 from sqlalchemy import select
 
@@ -61,6 +62,19 @@ def post_links(req: RouterHandler) -> None:
             return
 
     req.send_ok()
+
+
+def post_life_stats(req: RouterHandler, run_id: str) -> None:
+    """POST /runs/<run_id>/life_stats - statistics at the end of a run"""
+    if not (serial := get_robot_serial(req)): return
+    raw = req.read_data()
+    if raw is None: return
+    try:
+        stats = json.loads(raw) if raw else None
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        stats = {"raw": raw.decode("utf-8", errors="replace")[:4000]}
+    robot_events.note_life_stats(serial, run_id, stats)
+    req.send_ok({})
 
 
 def persistent_maps(req: RouterHandler) -> None:

@@ -18,6 +18,8 @@ import queue
 import os
 from vacuula_server.gen4.handlers import robot_send_request
 from vacuula_server.server_tz import server_timezone, utc_offset_minutes
+from vacuula_server.robot_events import list_events, EVENTS_LIMIT_DEFAULT
+from urllib.parse import parse_qs, urlsplit
 
 from typing import TYPE_CHECKING, Sequence
 if TYPE_CHECKING:
@@ -169,6 +171,17 @@ def get_runs(req: RouterHandler, serial: str) -> None:
     ]
 
     req.send_ok(data)
+
+def get_robot_events(req: RouterHandler, serial: str) -> None:
+    """GET /api/robot/<serial>/events?limit=N - stored error/alert changes
+    and run statistics, newest first"""
+    query = parse_qs(urlsplit(req.path).query)
+    try:
+        limit = int(query.get("limit", [EVENTS_LIMIT_DEFAULT])[0])
+    except ValueError:
+        req.send_bad_request("limit must be a number")
+        return
+    req.send_ok(list_events(serial, limit))
 
 def get_run(req: RouterHandler, serial: str, run_id: str) -> None:
     """GET /robot/<serial>/run/<run_id> - list all runs to user"""
