@@ -66,7 +66,7 @@
         "noRobotsLinkedInfo": "Aucun robot ne s'est connecté à ce serveur pour l'instant.",
         "allRobotsOfflineInfo": "Ils apparaîtront ici au fur et à mesure qu'ils se connectent.",
         "waiting": "En attente des robots…",
-        "derverHint": "Jetez un œil au GitHub de Vacuula sur la façon de configurer votre robot ! Si un problème persite avec la connexion du robot, essayez de refaire la procédure avec l'installateur vacuula ou demandez de l'aide sur github ou sur le discord !"
+        "serverHint": "Jetez un œil au GitHub de Vacuula sur la façon de configurer votre robot ! Si un problème persite avec la connexion du robot, essayez de refaire la procédure avec l'installateur vacuula ou demandez de l'aide sur github ou sur le discord !"
     },
     "home": {
         "errorTitle": "Erreur",

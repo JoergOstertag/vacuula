@@ -66,7 +66,7 @@
         "noRobotsLinkedInfo": "Es wurde kein Roboter mit dem Server verbunden",
         "allRobotsOfflineInfo": "Sie werden angezeigt, sobald sie sich verbunden haben.",
         "waiting": "Auf Roboter warten...",
-        "serverHint": "Schaue auf der Vacuula-Github-Seite nach, wie dein Roboter konfiguriert wird! Wenn ein Fehler auftritt und der Roboter sich nicht verbindet, lasse den Intsaller erneut laufen oder frage auf Github oder Discord um Hilfe"
+        "serverHint": "Richte deinen Roboter mit dem Vacuula-Installer ein: <setup>Anleitung und Download auf GitHub</setup>. Verbindet sich der Roboter nicht, sieh in die <installer>Installer-FAQ</installer>, lass den Installer erneut laufen oder frage auf GitHub oder im <discord>Discord</discord> um Hilfe!"
     },
     "home": {
         "errorTitle": "Fehler",

@@ -1,10 +1,20 @@
 import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { useMascot } from '../../mascot'
 import styles from './emptyState.module.scss'
 import type { QuickRobotInfo } from '../../types'
 import { isRobotOutdated } from '../../utils/version'
 import type { ServerInfo } from '../../http'
+
+// Where the hint text links to. Opened in a new tab: inside Home Assistant
+// the app runs in an iframe (ingress), a plain link would replace it.
+const SETUP_GUIDE_URL = 'https://github.com/vacuula/vacuula#configure-the-robot'
+const INSTALLER_HELP_URL = 'https://github.com/vacuula/installer#frequently-asked-questions'
+const DISCORD_URL = 'https://discord.gg/PAgwhWvyD8'
+
+function ExternalLink({ href, children }: { href: string, children?: ReactNode }) {
+    return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
+}
 
 interface EmptyStateProps {
     title: string
@@ -28,7 +38,14 @@ export default function EmptyState({ title, subtitle, children }: EmptyStateProp
                 {t('require.waiting')}
             </span>
             <span className={styles.hint}>
-                {t('require.serverHint')}
+                <Trans
+                    i18nKey="require.serverHint"
+                    components={{
+                        setup: <ExternalLink href={SETUP_GUIDE_URL} />,
+                        installer: <ExternalLink href={INSTALLER_HELP_URL} />,
+                        discord: <ExternalLink href={DISCORD_URL} />,
+                    }}
+                />
             </span>
         </div>
     )

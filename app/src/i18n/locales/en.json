@@ -66,7 +66,7 @@
         "noRobotsLinkedInfo": "No robot has connected to this server yet.",
         "allRobotsOfflineInfo": "They will appear here as soon as they connect.",
         "waiting": "Waiting for robots…",
-        "serverHint": "Take a look at the vacuula github on how to configure your robot! If an issue persists where the robot won't connect, try rerunning the Vacuula Installer, or ask for help on github or in the discord!"
+        "serverHint": "Set up your robot with the Vacuula Installer: <setup>setup guide and download on GitHub</setup>. If the robot does not connect, check the <installer>installer FAQ</installer>, run the installer again, or ask for help on GitHub or in the <discord>Discord</discord>!"
     },
     "home": {
         "errorTitle": "Error",

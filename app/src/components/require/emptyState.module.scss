@@ -93,6 +93,11 @@
         color: $text-muted;
         font-family: 'Space Mono', monospace;
     }
+
+    a {
+        color: $accent;
+        text-decoration: underline;
+    }
 }
 
 .retry {
