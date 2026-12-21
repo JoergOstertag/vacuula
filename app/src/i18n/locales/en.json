@@ -76,6 +76,7 @@
             "critical": "Critical",
             "error": "Error"
         },
+        "runErrors": "Errors reported after the run",
         "recentEvents": "Recent messages",
         "dismissAlert": "Dismiss",
         "logoAlt": "Vacuula icon",

@@ -61,6 +61,16 @@ function AlertCard({ type = 'error', icon, title, sub, action, onClick, visible 
     )
 }
 
+// Error counters from the stats a gen3 robot posts after a run, e.g.
+// {"life_stats": {"LS_ERROR_LDS_MISSED_PACKETS": {"count": 1}}}
+function lifeStatsErrors(e: RobotEvent): { name: string, count: number }[] {
+    const stats = (e.details?.stats as { life_stats?: Record<string, { count?: number }> } | undefined)?.life_stats
+    if (!stats || typeof stats !== 'object') return []
+    return Object.entries(stats)
+        .filter(([name]) => name.startsWith('LS_ERROR_'))
+        .map(([name, v]) => ({ name: name.slice('LS_ERROR_'.length), count: Number(v?.count ?? 0) }))
+}
+
 // Last stored error/alert codes of a robot, so a message that is gone (or
 // happened while no browser was open) can still be read.
 function RecentRobotEvents({ serial, robotType, refreshKey }: { serial: string, robotType: RobotType, refreshKey: string }) {
@@ -69,7 +79,10 @@ function RecentRobotEvents({ serial, robotType, refreshKey }: { serial: string, 
     useEffect(() => {
         let cancelled = false
         Http.getRobotEvents(serial, 20)
-            .then(res => { if (!cancelled) setEvents(res.data.filter(e => e.kind !== 'life_stats' && e.code).slice(0, 5)) })
+            .then(res => {
+                if (cancelled) return
+                setEvents(res.data.filter(e => e.kind === 'life_stats' ? lifeStatsErrors(e).length > 0 : !!e.code).slice(0, 5))
+            })
             .catch(() => { /* older server without /events: show nothing */ })
         return () => { cancelled = true }
     }, [serial, refreshKey])
@@ -79,6 +92,15 @@ function RecentRobotEvents({ serial, robotType, refreshKey }: { serial: string, 
             <div className={styles.recentEventsTitle}>{t('home.recentEvents')}</div>
             <ul>
                 {events.map(e => (
+                    e.kind === 'life_stats' ? (
+                    <li key={e.id}>
+                        <span className={styles.recentEventsTime}>{new Date(e.at * 1000).toLocaleString()}</span>{' '}
+                        {t('home.runErrors')}{' '}
+                        <span className={styles.alertCode}>
+                            ({lifeStatsErrors(e).map(x => `${x.name} ×${x.count}`).join(', ')})
+                        </span>
+                    </li>
+                    ) : (
                     <li key={e.id}>
                         <span className={styles.recentEventsTime}>{new Date(e.at * 1000).toLocaleString()}</span>{' '}
                         {/* key is built from the robot's code, not a literal: same cast as AlertCard */}
@@ -86,6 +108,7 @@ function RecentRobotEvents({ serial, robotType, refreshKey }: { serial: string, 
                         {t(`robotErrorCode.${robotType}.${e.code}` as any, { defaultValue: e.code ?? '' })}{' '}
                         <span className={styles.alertCode}>({e.code})</span>
                     </li>
+                    )
                 ))}
             </ul>
         </div>
