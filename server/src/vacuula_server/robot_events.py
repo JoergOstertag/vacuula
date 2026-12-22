@@ -4,6 +4,8 @@ The web app only shows the robot's *current* error while it is open, and
 the codes never reached the log. Here every change of the error or alert
 code is logged and stored in the ``robot_event`` table, so it can be looked
 up afterwards (GET /api/robot/<serial>/events, the server log).
+Gen3 sends one error and one alert code, gen4 a list of errors with a
+severity; both end up as rows of kind "error"/"alert" (code None = cleared).
 """
 from __future__ import annotations
 
@@ -19,6 +21,12 @@ logger = logging.getLogger(__name__)
 
 # serial -> {"error": code|None, "alert": code|None}, last seen values
 _last_codes: dict[str, dict[str, str | None]] = {}
+
+# gen4: serial -> {code: severity} of the last peer.state errors list
+_last_gen4_errors: dict[str, dict[str, str]] = {}
+
+# gen4 severities shown as an alert (warning card) rather than an error
+_GEN4_ALERT_SEVERITIES = ("invalid", "warning")
 
 EVENTS_LIMIT_DEFAULT = 50
 EVENTS_LIMIT_MAX = 500
@@ -54,6 +62,47 @@ def note_gen3_message(serial: str, message: dict[str, Any]) -> None:
         _store(serial, kind, code, context)
 
 
+def note_gen4_event(serial: str, event: dict[str, Any]) -> None:
+    """Look at one gen4 event. ``peer.state`` carries the current list of
+    errors (code + severity): a code that appears or goes is recorded.
+    ``robots.error_codes`` reports a single code: stored as ``error_code``."""
+    service = (event.get("to") or {}).get("service")
+    body = event.get("body")
+    if not isinstance(body, dict):
+        return
+    if service == "robots.error_codes":
+        code = body.get("code")
+        if code:
+            logger.warning("Robot %s error code: %s (severity=%s)", serial, code, body.get("severity"))
+            _store(serial, "error_code", str(code), body)
+        return
+    if service != "peer.state" or "errors" not in body:
+        return
+    current = {
+        str(e["code"]): str(e.get("severity") or "")
+        for e in (body.get("errors") or [])
+        if isinstance(e, dict) and e.get("code")
+    }
+    last = _last_gen4_errors.get(serial, {})
+    if current == last:
+        return
+    _last_gen4_errors[serial] = current
+    context = {k: body[k] for k in ("state", "action", "details") if k in body}
+    for code, severity in current.items():
+        if code in last:
+            continue
+        kind = "alert" if severity in _GEN4_ALERT_SEVERITIES else "error"
+        logger.warning("Robot %s %s: %s (severity=%s state=%s action=%s)",
+                       serial, kind, code, severity, body.get("state"), body.get("action"))
+        _store(serial, kind, code, {**context, "severity": severity})
+    for code, severity in last.items():
+        if code in current:
+            continue
+        kind = "alert" if severity in _GEN4_ALERT_SEVERITIES else "error"
+        logger.info("Robot %s %s cleared: %s", serial, kind, code)
+        _store(serial, kind, None, {**context, "cleared": code, "severity": severity})
+
+
 def note_life_stats(serial: str, run_id: str, stats: dict[str, Any] | list[Any] | None) -> None:
     """Store the statistics a gen3 robot posts at the end of a run."""
     logger.info("Robot %s life stats for run %s", serial, run_id)
@@ -63,6 +112,7 @@ def note_life_stats(serial: str, run_id: str, stats: dict[str, Any] | list[Any] 
 def forget(serial: str) -> None:
     """After a reconnect the robot reports its state anew."""
     _last_codes.pop(serial, None)
+    _last_gen4_errors.pop(serial, None)
 
 
 def list_events(serial: str, limit: int = EVENTS_LIMIT_DEFAULT) -> list[dict[str, Any]]:

@@ -217,6 +217,13 @@ export default function Home() {
             {/* ── Alerts ── */}
             <div className={styles.alerts}>
                 {robot.type === RobotType.NeatoGen4 && robot.errors && <Gen4AlertCards errors={robot.errors} />}
+                {robot.type === RobotType.NeatoGen4 && (
+                    <RecentRobotEvents
+                        serial={robot.serial}
+                        robotType={RobotType.NeatoGen4}
+                        refreshKey={(robot.errors ?? []).map(e => e.code).join('|')}
+                    />
+                )}
 
                 {robot.type === RobotType.NeatoGen3 && (
                     <>

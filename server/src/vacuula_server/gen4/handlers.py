@@ -16,6 +16,7 @@ from vacuula_server.handlers.events import notify_robots_changed
 from vacuula_server.generation import Generation
 
 from vacuula_server.state import pending_requests, client_connections
+from vacuula_server import robot_events
 from datetime import datetime, timezone
 import struct, json
 import os
@@ -38,6 +39,7 @@ def handle_login(rc: RobotConn, msg):
         return
     
     rc.serial = serial
+    robot_events.forget(serial)
     robot_connections[serial] = rc
 
     ip = rc.conn.socket.getpeername()[0]
@@ -167,9 +169,23 @@ def robot_response(rc: RobotConn, data: dict):
     slot = pending_requests.get(reqId)
     if slot is not None:
         slot.fulfill(data, data["code"])
+    # a get-state response carries the same errors list as a peer.state event
+    body = data.get("body")
+    if isinstance(body, dict) and "errors" in body and "state" in body:
+        _note_events(rc, {"to": {"service": "peer.state"}, "body": body})
+
+
+def _note_events(rc: RobotConn, event: dict):
+    """Record error changes; never let that break the robot connection."""
+    try:
+        robot_events.note_gen4_event(rc.serial, event)
+    except Exception:
+        logger.exception("could not record events of %s", rc.serial)
 
 
 def robot_event(rc: RobotConn, data: dict):
+    _note_events(rc, data)
+
     # broadcast to all clients subscribed to this robot
     clients_subscribed = [
         c for c in client_connections

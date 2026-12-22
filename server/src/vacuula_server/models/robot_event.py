@@ -18,6 +18,6 @@ class RobotEvent(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     robot: Mapped[str] = mapped_column(String, ForeignKey("robot.serial", ondelete='CASCADE'), nullable=False, index=True)
     at: Mapped[int] = mapped_column(Integer, nullable=False, default=lambda: int(time.time()))
-    kind: Mapped[str] = mapped_column(String, nullable=False)          # "error", "alert", "life_stats"
+    kind: Mapped[str] = mapped_column(String, nullable=False)          # "error", "alert", "life_stats", "error_code" (gen4)
     code: Mapped[str | None] = mapped_column(String, nullable=True)    # e.g. "lds_missed_packets", None = cleared
     details: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
