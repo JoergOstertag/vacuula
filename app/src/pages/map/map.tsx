@@ -9,6 +9,8 @@ import { Http } from '../../http'
 import { Neato, RobotType, type Robot } from '../../types'
 
 import MapCanvas, { type MapMode } from './MapCanvas'
+import MapCompare, { CompareDetails } from './MapCompare'
+import { COMPARE_DRAWER_PERCENT, freeCells, useGrid } from './compareData'
 import { GEN4_COMMANDS } from '../../http/gen4'
 import { useRobot } from '../../context/useRobot'
 import { usePersistentMaps } from '../../loaders/resources'
@@ -54,6 +56,13 @@ export default () => {
 
     const { robot } = useRobot()
     const skipNextPostRef = useRef(false)
+
+    // compare two floor plans: ids of A and B, and which one the user wants to keep (confirm step)
+    const [compareA, setCompareA] = useState<string>()
+    const [compareB, setCompareB] = useState<string>()
+    const [keepId, setKeepId] = useState<string>()
+    const gridA = useGrid(robot.serial, mode === 'compare' ? compareA : undefined)
+    const gridB = useGrid(robot.serial, mode === 'compare' ? compareB : undefined)
 
     const { data: persistentMaps, refresh: updatePersistentMaps } = usePersistentMaps()
     const getPromotedFloorplan = useGetPromotedFloorplan()
@@ -242,8 +251,9 @@ export default () => {
     }
 
     const handleBackBtn = () => {
-        if (mode === 'boundaries') {
+        if (mode === 'boundaries' || mode === 'compare') {
             setPersistentMap(undefined);
+            setKeepId(undefined)
             setMode('maps')
         } else if (mode === 'map-edit' || mode === 'boundary-info') {
             setMode('boundaries')
@@ -253,6 +263,7 @@ export default () => {
     const getTitle = () => {
         switch (mode) {
             case 'maps': return t('map.maps')
+            case 'compare': return t('map.compare.title')
             case 'boundaries':
             case 'map-edit':
                 return t('map.mapTitle', { name: persistentMaps?.find(p => p.id === persistentMap)?.name ?? '' })
@@ -277,7 +288,14 @@ export default () => {
 
     return (
         <div className={styles.container}>
-            {persistentMap ? (
+            {mode === 'compare' ? (
+                <MapCompare
+                    mapA={persistentMaps?.find(p => p.id === compareA)}
+                    mapB={persistentMaps?.find(p => p.id === compareB)}
+                    gridA={gridA}
+                    gridB={gridB}
+                />
+            ) : persistentMap ? (
                 <MapCanvas
                     mapId={persistentMap}
                     mode={mode}
@@ -302,10 +320,10 @@ export default () => {
             <Drawer
                 open={drawerOpen}
                 handle={true}
-                showBackButton={['map-edit', 'boundaries', 'boundary-info'].includes(mode)}
+                showBackButton={['map-edit', 'boundaries', 'boundary-info', 'compare'].includes(mode)}
                 onBackButtonClick={handleBackBtn}
                 onOpenChange={setDrawerOpen}
-                openHeightPercent={mode === 'boundary-edit' ? 60 : mode === 'boundary-info' ? 30 : 70}
+                openHeightPercent={mode === 'boundary-edit' ? 60 : mode === 'boundary-info' ? 30 : mode === 'compare' ? COMPARE_DRAWER_PERCENT : 70}
                 title={getTitle()}
             >
                 {mode === 'maps' && (
@@ -334,6 +352,19 @@ export default () => {
                             </>
                         )}
                         <hr style={{ width: '90%' }} />
+                        {(persistentMaps?.length ?? 0) >= 2 && (
+                            <div className={`${styles.item} ${styles.actionItem}`} onClick={() => {
+                                setCompareA(persistentMaps![0].id)
+                                setCompareB(persistentMaps![1].id)
+                                setKeepId(undefined)
+                                setMode('compare')
+                            }}>
+                                <div className={styles.info}>
+                                    <span>{t('map.compare.title')}</span>
+                                    <span className={styles.type}>{t('map.compare.hint')}</span>
+                                </div>
+                            </div>
+                        )}
                         <div className={`${styles.item} ${styles.actionItem} ${isDocked(robot) ? '' : styles.disabled}`} onClick={() => robot.type === RobotType.NeatoGen4
                             ? GEN4_COMMANDS.startCleaning(robot.serial, getGen4CleaningMode(), getGen4NavigationMode())
                             : GEN3_COMMANDS.startPersistentMapExploration(robot.serial)}>
@@ -343,6 +374,25 @@ export default () => {
                             </div>
                         </div>
                     </div>
+                )}
+
+                {mode === 'compare' && persistentMaps && (
+                    <CompareDetails
+                        maps={persistentMaps}
+                        a={compareA} b={compareB}
+                        setA={(id) => { setCompareA(id); setKeepId(undefined) }}
+                        setB={(id) => { setCompareB(id); setKeepId(undefined) }}
+                        freeA={freeCells(gridA)} freeB={freeCells(gridB)}
+                        keepId={keepId} setKeepId={setKeepId}
+                        confirmKeep={() => {
+                            const drop = keepId === compareA ? compareB : compareA
+                            if (!drop) return
+                            Http.deleteFloorplan(robot.serial, drop).then(updatePersistentMaps).then(() => {
+                                setKeepId(undefined)
+                                setMode('maps')
+                            })
+                        }}
+                    />
                 )}
 
                 {mode === 'map-edit' && mapEditform && persistentMap && (

@@ -9,7 +9,7 @@ import { useMap, type ExtraDrawFn } from '../../components/map/useMap'
 
 // Single source of truth for the page's mode union — map.tsx imports this rather
 // than declaring its own copy.
-export type MapMode = 'maps' | 'map-edit' | 'boundaries' | 'boundary-info' | 'boundary-edit'
+export type MapMode = 'maps' | 'map-edit' | 'boundaries' | 'boundary-info' | 'boundary-edit' | 'compare'
 
 interface MapCanvasProps {
     mapId: string   // required, no `?` — this component simply doesn't exist without a map

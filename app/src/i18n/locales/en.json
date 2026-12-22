@@ -77,7 +77,7 @@
             "error": "Error"
         },
         "runErrors": "Errors reported after the run",
-        "ldsHint": "Tip: clean the laser sensor (the turret on top): blow it out with compressed air and check that it turns freely. If that does not help, check its belt and cable.",
+        "ldsHint": "Tip: clean the laser sensor (the turret on top) and check that it turns freely. If that does not help, check its belt and cable.",
         "recentEvents": "Recent messages",
         "dismissAlert": "Dismiss",
         "logoAlt": "Vacuula icon",
@@ -141,6 +141,19 @@
         "selectZonesHelp": "Optional, select one or more zones to clean, if none selected, it will clean entire map."
     },
     "map": {
+        "compare": {
+            "title": "Compare floor plans",
+            "hint": "View two plans on top of each other and keep one",
+            "explain": "Both plans are drawn on top of each other, aligned at the charge base (white dot). Strong colour = wall, pale colour = explored area.",
+            "planA": "Plan A",
+            "planB": "Plan B",
+            "area": "explored area {{share}}",
+            "keepA": "Keep plan A",
+            "keepB": "Keep plan B",
+            "confirm": "Keep \"{{keep}}\" and remove \"{{drop}}\" from the map list? The robot then only uses the plan you kept. The other one can be restored from the run history.",
+            "confirmButton": "Yes, remove the other plan",
+            "cancel": "Cancel"
+        },
         "maps": "Maps",
         "mapTitle": "Map: {{name}}",
         "dragUpToFinish": "Drag up to finish",

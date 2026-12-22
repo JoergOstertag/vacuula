@@ -77,7 +77,7 @@
             "error": "Fehler"
         },
         "runErrors": "Fehler laut Laufstatistik",
-        "ldsHint": "Tipp: Lasersensor (den Turm oben) reinigen: mit Druckluft ausblasen und prüfen, ob er sich frei dreht. Hilft das nicht, Riemen und Kabel des Lasers prüfen.",
+        "ldsHint": "Tipp: Lasersensor (den Turm oben) reinigen und prüfen, ob er sich frei dreht. Hilft das nicht, Riemen und Kabel des Lasers prüfen.",
         "recentEvents": "Letzte Meldungen",
         "dismissAlert": "Verwerfen",
         "logoAlt": "Vacuula Icon",
@@ -139,6 +139,19 @@
         "selectZonesHelp": "Optional: Wähle eine oder mehrere Zonen zum Reinigen aus. Wenn keine Zone ausgewählt wird, wird die gesamte Karte gereinigt."
     },
     "map": {
+        "compare": {
+            "title": "Etagenpläne vergleichen",
+            "hint": "Zwei Pläne übereinander ansehen und einen behalten",
+            "explain": "Beide Pläne liegen übereinander, ausgerichtet an der Ladestation (weißer Punkt). Kräftige Farbe = Wand, blasse Farbe = erkundete Fläche.",
+            "planA": "Plan A",
+            "planB": "Plan B",
+            "area": "erkundete Fläche {{share}}",
+            "keepA": "Plan A behalten",
+            "keepB": "Plan B behalten",
+            "confirm": "„{{keep}}“ behalten und „{{drop}}“ aus der Kartenliste nehmen? Der Roboter benutzt dann nur noch den behaltenen Plan. Im Verlauf lässt sich der andere wiederherstellen.",
+            "confirmButton": "Ja, anderen Plan entfernen",
+            "cancel": "Abbrechen"
+        },
         "maps": "Karten",
         "mapTitle": "Karte: {{name}}",
         "dragUpToFinish": "Zum beenden nach oben ziehen",
