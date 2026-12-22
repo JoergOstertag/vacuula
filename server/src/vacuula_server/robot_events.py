@@ -40,12 +40,49 @@ def _store(serial: str, kind: str, code: str | None, details: dict[str, Any]) ->
         db_commit2(session, RobotEvent(robot=serial, kind=kind, code=code, details=details))
 
 
+def _stored_codes(serial: str) -> list[tuple[str, str | None, dict[str, Any]]]:
+    """(kind, code, details) of the stored error/alert rows, oldest first."""
+    with get_session() as session:
+        rows = session.execute(
+            select(RobotEvent.kind, RobotEvent.code, RobotEvent.details)
+            .where(RobotEvent.robot == serial)
+            .where(RobotEvent.kind.in_(("error", "alert")))
+            .order_by(RobotEvent.at, RobotEvent.id)
+        ).all()
+    return [(r.kind, r.code, r.details or {}) for r in rows]
+
+
+def _gen3_last(serial: str) -> dict[str, str | None]:
+    """Last error/alert code of a robot; after a server restart taken from
+    the database, so a code that is still active is not stored again."""
+    if serial not in _last_codes:
+        last: dict[str, str | None] = {"error": None, "alert": None}
+        for kind, code, _details in _stored_codes(serial):
+            last[kind] = code
+        _last_codes[serial] = last
+    return _last_codes[serial]
+
+
+def _gen4_last(serial: str) -> dict[str, str]:
+    """Gen4 codes still active according to the stored rows (added minus
+    cleared), loaded once per server run."""
+    if serial not in _last_gen4_errors:
+        active: dict[str, str] = {}
+        for _kind, code, details in _stored_codes(serial):
+            if code:
+                active[code] = str(details.get("severity") or "")
+            elif details.get("cleared"):
+                active.pop(str(details["cleared"]), None)
+        _last_gen4_errors[serial] = active
+    return _last_gen4_errors[serial]
+
+
 def note_gen3_message(serial: str, message: dict[str, Any]) -> None:
     """Look at one decoded gen3 message (event or command response) for
     ``error``/``alert`` and record a change of either."""
     if "error" not in message and "alert" not in message:
         return
-    last = _last_codes.setdefault(serial, {"error": None, "alert": None})
+    last = _gen3_last(serial)
     context = {k: message[k] for k in _CONTEXT_KEYS if k in message}
     for kind in ("error", "alert"):
         if kind not in message:
@@ -83,7 +120,7 @@ def note_gen4_event(serial: str, event: dict[str, Any]) -> None:
         for e in (body.get("errors") or [])
         if isinstance(e, dict) and e.get("code")
     }
-    last = _last_gen4_errors.get(serial, {})
+    last = _gen4_last(serial)
     if current == last:
         return
     _last_gen4_errors[serial] = current
@@ -107,12 +144,6 @@ def note_life_stats(serial: str, run_id: str, stats: dict[str, Any] | list[Any] 
     """Store the statistics a gen3 robot posts at the end of a run."""
     logger.info("Robot %s life stats for run %s", serial, run_id)
     _store(serial, "life_stats", None, {"run_id": run_id, "stats": stats})
-
-
-def forget(serial: str) -> None:
-    """After a reconnect the robot reports its state anew."""
-    _last_codes.pop(serial, None)
-    _last_gen4_errors.pop(serial, None)
 
 
 def list_events(serial: str, limit: int = EVENTS_LIMIT_DEFAULT) -> list[dict[str, Any]]:

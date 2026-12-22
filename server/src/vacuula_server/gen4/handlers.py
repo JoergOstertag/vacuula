@@ -39,7 +39,6 @@ def handle_login(rc: RobotConn, msg):
         return
     
     rc.serial = serial
-    robot_events.forget(serial)
     robot_connections[serial] = rc
 
     ip = rc.conn.socket.getpeername()[0]

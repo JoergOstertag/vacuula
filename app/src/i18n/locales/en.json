@@ -77,6 +77,7 @@
             "error": "Error"
         },
         "runErrors": "Errors reported after the run",
+        "ldsHint": "Tip: clean the laser sensor (the turret on top): blow it out with compressed air and check that it turns freely. If that does not help, check its belt and cable.",
         "recentEvents": "Recent messages",
         "dismissAlert": "Dismiss",
         "logoAlt": "Vacuula icon",

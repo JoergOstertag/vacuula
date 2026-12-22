@@ -55,6 +55,8 @@ function AlertCard({ type = 'error', icon, title, sub, action, onClick, visible 
                     {t(`robotErrorCode.${robotType}.${sub}` as any, { defaultValue: sub })}
                     {' '}<span className={styles.alertCode}>({sub})</span>
                 </div>}
+                {/* laser sensor (LDS) errors: dust in the turret is a common cause */}
+                {sub?.startsWith('lds_') && <div className={styles.alertHint}>{t('home.ldsHint')}</div>}
             </div>
             {action && <button className={styles.alertAction} onClick={onClick}>{action}</button>}
         </div>

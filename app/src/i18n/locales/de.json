@@ -77,6 +77,7 @@
             "error": "Fehler"
         },
         "runErrors": "Fehler laut Laufstatistik",
+        "ldsHint": "Tipp: Lasersensor (den Turm oben) reinigen: mit Druckluft ausblasen und prüfen, ob er sich frei dreht. Hilft das nicht, Riemen und Kabel des Lasers prüfen.",
         "recentEvents": "Letzte Meldungen",
         "dismissAlert": "Verwerfen",
         "logoAlt": "Vacuula Icon",
