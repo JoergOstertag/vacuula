@@ -61,6 +61,7 @@ export default () => {
     const [compareA, setCompareA] = useState<string>()
     const [compareB, setCompareB] = useState<string>()
     const [keepId, setKeepId] = useState<string>()
+    const [compareFailed, setCompareFailed] = useState(false)
     const gridA = useGrid(robot.serial, mode === 'compare' ? compareA : undefined)
     const gridB = useGrid(robot.serial, mode === 'compare' ? compareB : undefined)
 
@@ -352,7 +353,7 @@ export default () => {
                             </>
                         )}
                         <hr style={{ width: '90%' }} />
-                        {(persistentMaps?.length ?? 0) >= 2 && (
+                        {robot.type === RobotType.NeatoGen3 && (persistentMaps?.length ?? 0) >= 2 && (
                             <div className={`${styles.item} ${styles.actionItem}`} onClick={() => {
                                 setCompareA(persistentMaps![0].id)
                                 setCompareB(persistentMaps![1].id)
@@ -384,13 +385,15 @@ export default () => {
                         setB={(id) => { setCompareB(id); setKeepId(undefined) }}
                         freeA={freeCells(gridA)} freeB={freeCells(gridB)}
                         keepId={keepId} setKeepId={setKeepId}
+                        failed={compareFailed}
                         confirmKeep={() => {
                             const drop = keepId === compareA ? compareB : compareA
                             if (!drop) return
+                            setCompareFailed(false)
                             Http.deleteFloorplan(robot.serial, drop).then(updatePersistentMaps).then(() => {
                                 setKeepId(undefined)
                                 setMode('maps')
-                            })
+                            }).catch(() => setCompareFailed(true))
                         }}
                     />
                 )}

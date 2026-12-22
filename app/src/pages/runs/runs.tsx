@@ -1,5 +1,5 @@
 import styles from './runs.module.scss'
-import { useRef, useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import Drawer from '../../components/drawer/drawer'
 
 import type { GetSchedule, ScheduleEvent } from './types'
@@ -42,7 +42,7 @@ export default () => {
     useEffect(() => {
         if (!robot) return;
         getCleanings();
-    }, [robot])
+    }, [robot?.serial])
 
     useEffect(() => {
         setDrawerOpen(!!selectedCleaning);
@@ -168,15 +168,21 @@ export default () => {
 function Gen3RestoreMapBtn({ runId }: { runId: string }) {
     const { robot } = useRobot()
     const { t } = useTranslation()
-    const valid = useRef<boolean | undefined>(undefined);
+    // result of the check per run id, so another run never shows this one's state
+    const [checked, setChecked] = useState<{ runId: string, valid: boolean }>()
     const { data: persistentMaps, refresh: updatePersistentMaps } = usePersistentMaps()
 
     useEffect(() => {
-        GEN3_COMMANDS.getMapBoundaries(robot.serial, runId).then(() => valid.current = true).catch(() => valid.current = false)
-    }, [])
+        let cancelled = false
+        GEN3_COMMANDS.getMapBoundaries(robot.serial, runId)
+            .then(() => { if (!cancelled) setChecked({ runId, valid: true }) })
+            .catch(() => { if (!cancelled) setChecked({ runId, valid: false }) })
+        return () => { cancelled = true }
+    }, [robot.serial, runId])
 
-    if (valid.current === undefined || persistentMaps?.find(map => map.id === runId)) return null;
-    if (valid.current === false) return (
+    const valid = checked?.runId === runId ? checked.valid : undefined
+    if (valid === undefined || persistentMaps?.find(map => map.id === runId)) return null;
+    if (valid === false) return (
         <div style={{ padding: '1.5rem' }}>
             <span>{t('runs.cannotRestoreMap')}</span>
         </div>

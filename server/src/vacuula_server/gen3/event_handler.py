@@ -18,7 +18,11 @@ def robot_data(serial: str, data: bytes):
 
     # create robot state if missing
     if serial not in robot_buffers:
-        robot_buffers[serial] = int(data, 16)  # hex to int
+        try:
+            robot_buffers[serial] = int(data, 16)  # hex to int
+        except ValueError:
+            # not a chunk size: skip it and wait for the next size line
+            logger.warning("unexpected data from robot %s instead of a chunk size: %r", serial, data[:40])
         return
 
     msg_size = robot_buffers[serial]

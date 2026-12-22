@@ -22,6 +22,7 @@ from vacuula_server.robot_events import list_events, EVENTS_LIMIT_DEFAULT
 from urllib.parse import parse_qs, urlsplit
 
 from typing import TYPE_CHECKING, Sequence
+from vacuula_server.safe_path import inside
 if TYPE_CHECKING:
     from vacuula_server.handlers.router import RouterHandler
 
@@ -76,7 +77,11 @@ def get_maps(req: RouterHandler, serial: str) -> None:
 
 def get_map(req: RouterHandler, serial: str, map_id: str) -> None:
     """GET /robot/<serial>/maps/<map_id> - return map data to user"""
-    file = MAPS_DIR / serial / str(map_id) / "floormap.json"
+    folder = inside(MAPS_DIR, serial, str(map_id))
+    if folder is None:
+        req.send_bad_request("Bad serial or map id")
+        return
+    file = folder / "floormap.json"
 
     table = PersistentMap if '-' in serial else FloorPlan
 
@@ -107,7 +112,7 @@ def get_map(req: RouterHandler, serial: str, map_id: str) -> None:
 
 def post_map(req: RouterHandler, serial: str, map_id: str) -> None:
     """POST /robot/<serial>/maps/<map_id> - update map data"""
-    if not (data := req.read_json()): return
+    if (data := req.read_json()) is None: return
 
     name = data.get("name")
     enabled = data.get("enabled")
@@ -133,7 +138,7 @@ def post_map(req: RouterHandler, serial: str, map_id: str) -> None:
 
 def post_robot(req: RouterHandler, serial: str) -> None:
     """POST /robot/<serial> - update robot"""
-    if not (data := req.read_json()): return
+    if (data := req.read_json()) is None: return
 
     name = data.get("name")
 
@@ -185,7 +190,11 @@ def get_robot_events(req: RouterHandler, serial: str) -> None:
 
 def get_run(req: RouterHandler, serial: str, run_id: str) -> None:
     """GET /robot/<serial>/run/<run_id> - list all runs to user"""
-    file = MAPS_DIR / serial / str(run_id) / "runmap.json"
+    folder = inside(MAPS_DIR, serial, str(run_id))
+    if folder is None:
+        req.send_bad_request("Bad serial or run id")
+        return
+    file = folder / "runmap.json"
 
     if not os.path.isfile(file):
         req.send_not_found("Map not found")
@@ -293,7 +302,7 @@ def _send_quietly(write):
 
 def post_robot_command(req: RouterHandler, serial: str) -> None:
     """POST /robots/{serial}/command - send command to robot"""
-    if not (data := req.read_json()): return
+    if (data := req.read_json()) is None: return
 
     if get_robot_by_serial(serial) is None:
         req.send_not_found("Robot not found")

@@ -5,7 +5,9 @@ from datetime import datetime, timezone
 import logging
 from vacuula_server.db import get_session
 from vacuula_server.generation import get_robot_by_serial, get_gen3_robot_data
+import itertools
 import json
+import threading
 import time
 
 logger = logging.getLogger(__name__)
@@ -48,7 +50,9 @@ def sign_cmd(robot_serial: str, cmd: str):
     return date + "|" + signature + "\r\n" + cmd
 
 
-req_id = 1
+# commands are built from several HTTP threads: take each id exactly once
+_req_ids = itertools.count(1)
+_req_id_lock = threading.Lock()
 
 def send_chunk(wfile, payload_bytes):
     chunk = f"{len(payload_bytes):X}\r\n".encode() + payload_bytes + b"\r\n"
@@ -64,13 +68,12 @@ def build_heartbeat():
 
 
 def build_command(robot_serial: str, cmd: dict):
-    global req_id
+    with _req_id_lock:
+        req_id = next(_req_ids)
 
     payload = json.dumps({
         "reqId": str(req_id),
         **cmd
     }, ensure_ascii=False)
 
-    req_id += 1
-
-    return [(req_id - 1), sign_cmd(robot_serial, payload).encode()]
+    return [req_id, sign_cmd(robot_serial, payload).encode()]

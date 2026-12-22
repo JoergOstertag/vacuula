@@ -15,8 +15,8 @@ export const COMPARE_COLORS = { a: '#4f7cff', b: '#ff9f1c' } as const
 // the drawer covers the lower part of the page; the plans are fitted into the rest
 export const COMPARE_DRAWER_PERCENT = 45
 
+// as in drawMap: 1 = free floor, 0 = unknown, any other value = wall
 export const CELL_FREE = 1
-export const CELL_WALL = 2
 
 const NO_BASE = 2147483647
 

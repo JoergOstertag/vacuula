@@ -28,15 +28,20 @@ def start():
             client, addr = sock.accept()
             client.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
             client.setsockopt(socket.IPPROTO_TCP, socket.TCP_USER_TIMEOUT, 20_000)
+            # handshake in the client's own thread: a client that connects and
+            # sends nothing must not block the accept loop for everyone else
+            threading.Thread(target=handshake_and_handle, args=(ctx, client, addr), daemon=True).start()
 
-            try:
-                tls = ctx.wrap_socket(client, server_side=True)
-            except ssl.SSLError as e:
-                logger.error("TLS handshake failed from %s: %s", addr, e)
-                client.close()
-                continue
 
-            threading.Thread(target=handle_robot, args=(tls, addr), daemon=True).start()
+def handshake_and_handle(ctx, client, addr):
+    client.settimeout(ROBOT_SOCKET_TIMEOUT_S)
+    try:
+        tls = ctx.wrap_socket(client, server_side=True)
+    except (ssl.SSLError, OSError) as e:
+        logger.error("TLS handshake failed from %s: %s", addr, e)
+        client.close()
+        return
+    handle_robot(tls, addr)
 
 
 
@@ -116,7 +121,10 @@ def handle_robot(conn, addr):
         traceback.print_exc()
     finally:
         rc.stop_event.set()
-        del robot_connections[rc.serial]
+        # only drop our own entry: a robot that reconnected before this socket
+        # died already has a new connection under the same serial
+        if robot_connections.get(rc.serial) is rc:
+            del robot_connections[rc.serial]
         logger.info("Robot %s disconnected", rc.serial or addr)
         notify_robots_changed()
         try:

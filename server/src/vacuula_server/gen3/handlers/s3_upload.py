@@ -6,6 +6,7 @@ import tarfile
 from typing import TYPE_CHECKING
 
 from vacuula_server.constants import UPLOADS_DIR
+from vacuula_server.safe_path import inside, safe_name
 
 if TYPE_CHECKING:
     from vacuula_server.handlers.router import RouterHandler
@@ -87,8 +88,14 @@ def s3_upload(req: RouterHandler) -> None:
         req.send_bad_request("Missing file")
         return
 
-    folder = UPLOADS_DIR / upload_type / robot_serial / upload_id
-    upload_file = os.path.join(folder, filename)
+    # all three come from the request: only plain names, nothing like "../"
+    folder = inside(UPLOADS_DIR, upload_type, robot_serial, upload_id)
+    filename = safe_name(os.path.basename(filename.replace("\\", "/")))
+    if folder is None or filename is None:
+        logger.error("Rejected upload with unsafe serial, id or file name")
+        req.send_bad_request("Bad serial, id or file name")
+        return
+    upload_file = folder / filename
 
     try:
         os.makedirs(folder, exist_ok=True)

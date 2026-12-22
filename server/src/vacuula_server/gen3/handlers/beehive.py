@@ -14,6 +14,7 @@ import os
 from sqlalchemy import select
 
 from typing import TYPE_CHECKING, Literal
+from vacuula_server.safe_path import inside
 
 if TYPE_CHECKING:
     from vacuula_server.handlers.router import RouterHandler
@@ -24,7 +25,7 @@ logger = logging.getLogger(__name__)
 def post_links(req: RouterHandler) -> None:
     """POST /links - link robot to server"""
     logger.debug("New GEN3 linking from %s", req.client_address)
-    if not (data := req.read_json()): return
+    if (data := req.read_json()) is None: return
     if not (serial := get_robot_serial(req)): return
 
     password: str | None = data.get("secret_key", "")
@@ -95,7 +96,7 @@ def persistent_maps(req: RouterHandler) -> None:
 def upload_init(req: RouterHandler, upload_type: Literal["maps", "logs"]) -> None:
     """POST /maps/upload_jobs - robot initiate map upload"""
 
-    if not (data := req.read_json()): return
+    if (data := req.read_json()) is None: return
     if not (serial := get_robot_serial(req)): return
 
     map_id = data.get("group_id")
@@ -125,7 +126,7 @@ def upload_init(req: RouterHandler, upload_type: Literal["maps", "logs"]) -> Non
 # TODO: this happens twice for new maps, later on don't rerun the parsing for already done hash checks! 
 def upload_finish(req: RouterHandler, upload_type:Literal["maps", "logs"], job_id: str) -> None:
     """PUT /maps/upload_jobs/{id} - update upload job status - robot done"""
-    if not (data := req.read_json()): return
+    if (data := req.read_json()) is None: return
 
     if not job_id or upload_type not in ('maps', 'logs'):
         req.send_bad_request("params bad")
@@ -136,14 +137,18 @@ def upload_finish(req: RouterHandler, upload_type:Literal["maps", "logs"], job_i
     if not data.get('success'):
         logger.error("Upload failed for robot %s, job %s", serial, job_id)
         req.send_bad_request("You said upload failed?")
-    
+        return
+
     
     # we can now close the request to robot when we are getting logs
     if upload_type == 'logs':
         req.send_created()
         return
     
-    # only maps should get the extra parsing
+    # only maps should get the extra parsing; serial and job id become folder names
+    if inside(MAPS_DIR, serial, job_id) is None:
+        req.send_bad_request("Bad serial or job id")
+        return
     job_folder = f"{MAPS_DIR}/{serial}/{job_id}"
     floor_map_path = f"{job_folder}/FloorMap.png"
     manifest_path = f"{job_folder}/manifest.json"

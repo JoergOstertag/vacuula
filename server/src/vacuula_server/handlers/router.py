@@ -10,6 +10,8 @@ import uuid
 from pathlib import Path
 import mimetypes
 WEB_ROOT = BASE_DIR / "web"
+# largest request body accepted (gen3 map/log tarballs are a few MB)
+MAX_BODY_BYTES = 64 * 1024 * 1024
 WEB_ROOT_RESOLVED = WEB_ROOT.resolve()
 
 SERVER_BOOT_ID = f"\"{uuid.uuid4().hex[:12]}\""
@@ -50,19 +52,28 @@ class RouterHandler(BaseHTTPRequestHandler):
         except ValueError:
             self.send_bad_request("Invalid Content-Length header")
             return None
+        if content_length < 0 or content_length > MAX_BODY_BYTES:
+            # refuse before reading: an unbounded body would be held in memory
+            self.send_error_response(413, "Request body too large")
+            return None
         if content_length == 0:
             return b""
         return self.rfile.read(content_length)
 
     def read_json(self) -> dict | None:
+        """Body as a JSON object; None (with an error response sent) otherwise."""
         data = self.read_data()
         if data is None:
             return None
         try:
-            return json.loads(data)
-        except json.JSONDecodeError:
+            parsed = json.loads(data)
+        except (json.JSONDecodeError, UnicodeDecodeError):
             self.send_bad_request("Invalid JSON body")
             return None
+        if not isinstance(parsed, dict):
+            self.send_bad_request("JSON body must be an object")
+            return None
+        return parsed
 
     # Serve index.html and other files once per boot
     # Serve files from assets folder with long long cache

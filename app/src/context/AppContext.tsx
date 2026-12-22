@@ -47,6 +47,9 @@ const AppContext = createContext<AppContextType | undefined>(undefined)
 
 export function AppProvider({ children }: { children: ReactNode }) {
     const [robot, setRobot] = useState<Robot>()
+    // the SSE handler below is set up once; it reads the current robot from here
+    const robotRef = useRef<Robot | undefined>(undefined)
+    useEffect(() => { robotRef.current = robot }, [robot])
     const [robots, setRobots] = useState<QuickRobotInfo>()
     const [lastHeartbeat, setLastHeartbeat] = useState<number | undefined>()
     // const [persistentMaps, setPersistentMaps] = useState<PersistentMap[]>()
@@ -177,7 +180,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             setRobots(data)
 
             // only auto select a robot if one is already not selected
-            if (robot) return;
+            if (robotRef.current) return;
             const last = localStorage.getItem('vacuula.selectedRobot')
             const entries = Object.entries(data)
             const firstOnline = entries.find(([s, info]) => s === last && info.connected) ?? entries.find(([, info]) => info.connected)

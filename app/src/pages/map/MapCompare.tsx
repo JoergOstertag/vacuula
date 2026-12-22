@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import styles from './map.module.scss'
 import Input from '../../components/input/input'
 import Button from '../../components/button/button'
 import {
-    CELL_FREE, CELL_WALL, COMPARE_COLORS, COMPARE_DRAWER_PERCENT, dockNormalised,
+    CELL_FREE, COMPARE_COLORS, COMPARE_DRAWER_PERCENT, dockNormalised,
     type AnyMap, type Grid,
 } from './compareData'
 
@@ -26,6 +26,15 @@ interface MapCompareProps {
 
 export default function MapCompare({ mapA, mapB, gridA, gridB }: MapCompareProps) {
     const canvasRef = useRef<HTMLCanvasElement>(null)
+    const [sizeKey, setSizeKey] = useState(0)
+
+    useEffect(() => {
+        const canvas = canvasRef.current
+        if (!canvas || typeof ResizeObserver === 'undefined') return
+        const observer = new ResizeObserver(() => setSizeKey(k => k + 1))
+        observer.observe(canvas)
+        return () => observer.disconnect()
+    }, [])
 
     useEffect(() => {
         const canvas = canvasRef.current
@@ -60,8 +69,8 @@ export default function MapCompare({ mapA, mapB, gridA, gridB }: MapCompareProps
             for (let y = 0; y < grid.height; y++) {
                 for (let x = 0; x < grid.width; x++) {
                     const c = grid.cells[y * grid.width + x]
-                    if (c !== CELL_FREE && c !== CELL_WALL) continue
-                    ctx.fillStyle = c === CELL_WALL ? wall : free
+                    if (!c) continue
+                    ctx.fillStyle = c === CELL_FREE ? free : wall
                     ctx.fillRect(ox + (x + shiftX) * scale, oy + (y + shiftY) * scale, size, size)
                 }
             }
@@ -75,7 +84,7 @@ export default function MapCompare({ mapA, mapB, gridA, gridB }: MapCompareProps
             ctx.fillStyle = '#ffffff'
             ctx.fill()
         }
-    }, [mapA, mapB, gridA, gridB])
+    }, [mapA, mapB, gridA, gridB, sizeKey])
 
     return <canvas ref={canvasRef} className={styles.canvas} />
 }
@@ -91,12 +100,13 @@ interface CompareDetailsProps {
     keepId?: string
     setKeepId: (id?: string) => void
     confirmKeep: () => void
+    failed?: boolean
 }
 
 // Drawer part of the comparison: pick plan A and B, see how much of the floor
 // each one covers, keep one (the other leaves the map list and can be brought
 // back from the run history).
-export function CompareDetails({ maps, a, b, setA, setB, freeA, freeB, keepId, setKeepId, confirmKeep }: CompareDetailsProps) {
+export function CompareDetails({ maps, a, b, setA, setB, freeA, freeB, keepId, setKeepId, confirmKeep, failed }: CompareDetailsProps) {
     const { t } = useTranslation()
     const label = (id?: string) => {
         const m = maps.find(x => x.id === id)
@@ -129,6 +139,7 @@ export function CompareDetails({ maps, a, b, setA, setB, freeA, freeB, keepId, s
             ) : (
                 <>
                     <span>{t('map.compare.confirm', { keep: label(keepId), drop: label(other) })}</span>
+                    {failed && <span style={{ color: 'var(--danger, #e5484d)' }}>{t('map.compare.failed')}</span>}
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                         <Button text={t('map.compare.confirmButton')} style='fail' onClick={confirmKeep} />
                         <Button text={t('map.compare.cancel')} style='secondary' onClick={() => setKeepId(undefined)} />

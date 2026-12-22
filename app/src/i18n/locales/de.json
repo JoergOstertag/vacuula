@@ -105,6 +105,8 @@
         }
     },
     "runs": {
+        "restoreMap": "Gelöschten Etagenplan wiederherstellen",
+        "cannotRestoreMap": "Der Roboter hat die Karte gelöscht, sie lässt sich nicht mehr wiederherstellen",
         "entryTitle": "{{startedBy}} Reinigung | {{date}}",
         "batteryUsed": "{{percent}}% verbraucht",
         "noRuns": "Dein Roboter hat bisher noch nicht gearbeitet. Mache es sauber!",
@@ -150,7 +152,8 @@
             "keepB": "Plan B behalten",
             "confirm": "„{{keep}}“ behalten und „{{drop}}“ aus der Kartenliste nehmen? Der Roboter benutzt dann nur noch den behaltenen Plan. Im Verlauf lässt sich der andere wiederherstellen.",
             "confirmButton": "Ja, anderen Plan entfernen",
-            "cancel": "Abbrechen"
+            "cancel": "Abbrechen",
+            "failed": "Der andere Plan ließ sich nicht entfernen. Ist der Server erreichbar?"
         },
         "maps": "Karten",
         "mapTitle": "Karte: {{name}}",

@@ -152,7 +152,8 @@
             "keepB": "Keep plan B",
             "confirm": "Keep \"{{keep}}\" and remove \"{{drop}}\" from the map list? The robot then only uses the plan you kept. The other one can be restored from the run history.",
             "confirmButton": "Yes, remove the other plan",
-            "cancel": "Cancel"
+            "cancel": "Cancel",
+            "failed": "Could not remove the other plan. Is the server reachable?"
         },
         "maps": "Maps",
         "mapTitle": "Map: {{name}}",

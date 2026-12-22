@@ -35,9 +35,19 @@ EVENTS_LIMIT_MAX = 500
 _CONTEXT_KEYS = ("state", "action", "details", "cleaning")
 
 
-def _store(serial: str, kind: str, code: str | None, details: dict[str, Any]) -> None:
+def _store(serial: str, kind: str, code: str | None, details: dict[str, Any]) -> bool:
+    """Store one row; False if the database refused it (already logged)."""
     with get_session() as session:
-        db_commit2(session, RobotEvent(robot=serial, kind=kind, code=code, details=details))
+        return db_commit2(session, RobotEvent(robot=serial, kind=kind, code=code, details=details))
+
+
+def _forget_on_failure(serial: str, stored: bool) -> None:
+    # a row that did not make it into the database must not count as known:
+    # dropping the remembered state reloads it from the database next time,
+    # so the change is stored again with the next message
+    if not stored:
+        _last_codes.pop(serial, None)
+        _last_gen4_errors.pop(serial, None)
 
 
 def _stored_codes(serial: str) -> list[tuple[str, str | None, dict[str, Any]]]:
@@ -96,7 +106,9 @@ def note_gen3_message(serial: str, message: dict[str, Any]) -> None:
                            serial, kind, code, message.get("state"), message.get("action"))
         else:
             logger.info("Robot %s %s cleared", serial, kind)
-        _store(serial, kind, code, context)
+        if not _store(serial, kind, code, context):
+            _forget_on_failure(serial, False)
+            return
 
 
 def note_gen4_event(serial: str, event: dict[str, Any]) -> None:
@@ -125,19 +137,22 @@ def note_gen4_event(serial: str, event: dict[str, Any]) -> None:
         return
     _last_gen4_errors[serial] = current
     context = {k: body[k] for k in ("state", "action", "details") if k in body}
+    stored = True
     for code, severity in current.items():
-        if code in last:
+        # new code, or the same code with a changed severity
+        if last.get(code) == severity:
             continue
         kind = "alert" if severity in _GEN4_ALERT_SEVERITIES else "error"
         logger.warning("Robot %s %s: %s (severity=%s state=%s action=%s)",
                        serial, kind, code, severity, body.get("state"), body.get("action"))
-        _store(serial, kind, code, {**context, "severity": severity})
+        stored = _store(serial, kind, code, {**context, "severity": severity}) and stored
     for code, severity in last.items():
         if code in current:
             continue
         kind = "alert" if severity in _GEN4_ALERT_SEVERITIES else "error"
         logger.info("Robot %s %s cleared: %s", serial, kind, code)
-        _store(serial, kind, None, {**context, "cleared": code, "severity": severity})
+        stored = _store(serial, kind, None, {**context, "cleared": code, "severity": severity}) and stored
+    _forget_on_failure(serial, stored)
 
 
 def note_life_stats(serial: str, run_id: str, stats: dict[str, Any] | list[Any] | None) -> None:

@@ -27,14 +27,17 @@ from PIL import Image
 import uuid
 import time
 from vacuula_server.server_tz import server_timezone
+from vacuula_server.safe_path import inside, safe_name
 
 logger = logging.getLogger(__name__)
 
 # todo: better validation of label_serial
 def handle_login(rc: RobotConn, msg):
     serial = msg.get("serial", "<unknown>")
-    
-    if serial == "<unknown>" or rc.gen != Generation.GEN4:
+
+    # the serial becomes a folder name for maps: only plain names
+    if serial == "<unknown>" or safe_name(serial) is None or rc.gen != Generation.GEN4:
+        logger.warning("gen4 login refused, bad serial %r", str(serial)[:80])
         # fail and show error
         return
     
@@ -167,7 +170,7 @@ def robot_response(rc: RobotConn, data: dict):
     reqId = data.get("id")
     slot = pending_requests.get(reqId)
     if slot is not None:
-        slot.fulfill(data, data["code"])
+        slot.fulfill(data, data.get("code"))
     # a get-state response carries the same errors list as a peer.state event
     body = data.get("body")
     if isinstance(body, dict) and "errors" in body and "state" in body:
@@ -213,9 +216,14 @@ def maps_create(rc: RobotConn, data: dict):
     logger.info("Received maps.create from robot %s", rc.serial)
     body = data["body"]
 
+    # rank_uuid becomes a folder name: refuse anything but a plain name
+    folder = inside(MAPS_DIR, rc.serial, str(body.get('rank_uuid')))
+    if folder is None:
+        logger.error("maps.create from robot %s with bad rank_uuid %r", rc.serial, str(body.get('rank_uuid'))[:80])
+        return
+
     compressed = base64.b64decode(body["map"]["rank_binary"])
 
-    folder = MAPS_DIR / rc.serial / str(body['rank_uuid'])
     upload_file = os.path.join(folder, 'rank_binary.pgm.nz')
 
     try:
@@ -228,7 +236,6 @@ def maps_create(rc: RobotConn, data: dict):
 
     compressed = base64.b64decode(body["map"]["real_binary"])
 
-    folder = MAPS_DIR / rc.serial / str(body['rank_uuid'])
     upload_file = os.path.join(folder, 'real_binary.pgm.nz')
 
     try:

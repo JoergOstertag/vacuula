@@ -296,7 +296,7 @@ def post_promote(req: RouterHandler, serial: str, map_id: str) -> None:
             pending_requests.pop(req_id, None)
 
             if not slot.event.is_set():
-                logger.error("Robot, %s, did not respond to promote without timeout")
+                logger.error("Robot %s did not respond to promote in time", serial)
                 req.send_error_response(504, "Robot did not acknowledge promote in time")
                 return
             if slot.status != 200:
@@ -420,7 +420,10 @@ def demote_floorplan(serial: str, map_id: str) -> tuple[bool, str]:
         "rank_uuid":     map_id,
     }
 
-    robot_send_request(conn, payload)
+    _req_id, err = robot_send_request(conn, payload)
+    if err is not None:
+        # not sent: the robot still uses the plan, so do not mark it demoted
+        return False, "Failed to send demote to robot"
 
     with get_session() as session:
         session.execute(
