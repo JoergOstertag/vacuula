@@ -102,6 +102,14 @@ function RecentRobotEvents({ serial, robotType, refreshKey }: { serial: string, 
                             ({lifeStatsErrors(e).map(x => `${x.name} ×${x.count}`).join(', ')})
                         </span>
                     </li>
+                    ) : e.kind === 'security' ? (
+                    // login check of the robot did not fit (server robot_auth.py)
+                    <li key={e.id} className={styles.securityEvent}>
+                        <span className={styles.recentEventsTime}>{new Date(e.at * 1000).toLocaleString()}</span>{' '}
+                        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                        {t(`home.security.${e.code}` as any, { defaultValue: e.code ?? '' })}
+                        {typeof e.details?.ip === 'string' && <span className={styles.alertCode}> ({e.details.ip})</span>}
+                    </li>
                     ) : (
                     <li key={e.id}>
                         <span className={styles.recentEventsTime}>{new Date(e.at * 1000).toLocaleString()}</span>{' '}

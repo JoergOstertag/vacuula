@@ -15,6 +15,7 @@ from sqlalchemy import select
 
 from typing import TYPE_CHECKING, Literal
 from vacuula_server.safe_path import inside
+from vacuula_server.robot_auth import check_gen3_relink
 
 if TYPE_CHECKING:
     from vacuula_server.handlers.router import RouterHandler
@@ -52,6 +53,7 @@ def post_links(req: RouterHandler) -> None:
 
         if robot and gen3_data:
             logger.debug("Robot %s already exists, updating password", serial)
+            check_gen3_relink(req, serial, gen3_data.password, password)
             gen3_data.password = password
             gen3_data.installed_with = installed_with
         else:

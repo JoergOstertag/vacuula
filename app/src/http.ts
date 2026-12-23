@@ -16,7 +16,7 @@ export const BASE_PATH = ha_ingress ? ha_ingress[0] : ""
 export interface RobotEvent {
   id: number
   at: number                    // unix seconds
-  kind: 'error' | 'alert' | 'life_stats' | 'error_code'  // error_code: gen4 robots.error_codes
+  kind: 'error' | 'alert' | 'life_stats' | 'error_code' | 'security'  // error_code: gen4 robots.error_codes; security: robot_auth.py
   code: string | null           // null: cleared
   details: Record<string, unknown>
 }

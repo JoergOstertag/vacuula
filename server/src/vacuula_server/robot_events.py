@@ -155,6 +155,11 @@ def note_gen4_event(serial: str, event: dict[str, Any]) -> None:
     _forget_on_failure(serial, stored)
 
 
+def note_security(serial: str, code: str, details: dict[str, Any]) -> None:
+    """Login check of a robot that did not fit (see robot_auth)."""
+    _store(serial, "security", code, details)
+
+
 def note_life_stats(serial: str, run_id: str, stats: dict[str, Any] | list[Any] | None) -> None:
     """Store the statistics a gen3 robot posts at the end of a run."""
     logger.info("Robot %s life stats for run %s", serial, run_id)

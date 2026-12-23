@@ -19,5 +19,8 @@ def get_robot_serial(req: RouterHandler):
     if not serial:
         req.send_bad_request("No robot serial")
         return None
+    # report only, never refuse (see robot_auth)
+    from vacuula_server.robot_auth import check_gen3_request
+    check_gen3_request(req, serial)
     return serial
 

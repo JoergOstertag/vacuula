@@ -131,6 +131,12 @@
     opacity: 0.7;
 }
 
+// robot login check did not fit (server robot_auth.py)
+.securityEvent {
+    color: $warn-text;
+    font-weight: 600;
+}
+
 .alertAction {
     font-size: 1rem;
     font-weight: 600;

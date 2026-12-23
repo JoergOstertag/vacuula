@@ -69,6 +69,11 @@
         "serverHint": "Set up your robot with the Vacuula Installer: <setup>setup guide and download on GitHub</setup>. If the robot does not connect, check the <installer>installer FAQ</installer>, run the installer again, or ask for help on GitHub or in the <discord>Discord</discord>!"
     },
     "home": {
+        "security": {
+            "signature_mismatch": "Warning: a request in the name of this robot did not carry its signature. It may come from another device.",
+            "relinked": "Warning: this robot was linked again with a new key (normal after reinstalling with the installer).",
+            "second_login": "Warning: a second device logged in with this robot's serial while the robot was connected."
+        },
         "errorTitle": "Error",
         "error": {
             "invalid": "Info",

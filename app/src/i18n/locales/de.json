@@ -69,6 +69,11 @@
         "serverHint": "Richte deinen Roboter mit dem Vacuula-Installer ein: <setup>Anleitung und Download auf GitHub</setup>. Verbindet sich der Roboter nicht, sieh in die <installer>Installer-FAQ</installer>, lass den Installer erneut laufen oder frage auf GitHub oder im <discord>Discord</discord> um Hilfe!"
     },
     "home": {
+        "security": {
+            "signature_mismatch": "Warnung: Eine Anfrage im Namen dieses Roboters trug nicht seine Signatur. Sie kommt vielleicht von einem anderen Gerät.",
+            "relinked": "Warnung: Dieser Roboter wurde mit neuem Schlüssel neu verknüpft (normal nach einer Neuinstallation mit dem Installer).",
+            "second_login": "Warnung: Ein zweites Gerät hat sich mit der Seriennummer dieses Roboters angemeldet, während er verbunden war."
+        },
         "errorTitle": "Fehler",
         "error": {
             "invalid": "Info",

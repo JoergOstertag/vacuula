@@ -28,6 +28,7 @@ import uuid
 import time
 from vacuula_server.server_tz import server_timezone
 from vacuula_server.safe_path import inside, safe_name
+from vacuula_server.robot_auth import check_gen4_login
 
 logger = logging.getLogger(__name__)
 
@@ -41,10 +42,18 @@ def handle_login(rc: RobotConn, msg):
         # fail and show error
         return
     
+    ip = rc.conn.socket.getpeername()[0]
+    previous = robot_connections.get(serial)
+    previous_ip = None
+    if previous is not None and previous is not rc:
+        try:
+            previous_ip = previous.conn.socket.getpeername()[0]
+        except OSError:
+            pass  # old socket already dead: a normal reconnect
+    check_gen4_login(serial, ip, previous_ip)
+
     rc.serial = serial
     robot_connections[serial] = rc
-
-    ip = rc.conn.socket.getpeername()[0]
 
     response = {
         "code": 200,

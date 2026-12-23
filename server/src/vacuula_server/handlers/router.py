@@ -47,6 +47,14 @@ class RouterHandler(BaseHTTPRequestHandler):
         logger.info("%s - - [%s] %s" % (self.client_address[0], self.log_date_time_string(), format % args))
 
     def read_data(self):
+        # the body can be read only once: keep it (or the failure) for a second
+        # caller, e.g. the robot signature check before the handler
+        if hasattr(self, "_body_read"):
+            return self._body_read
+        self._body_read = self._read_data()
+        return self._body_read
+
+    def _read_data(self):
         try:
             content_length = int(self.headers.get("Content-Length", 0))
         except ValueError:
