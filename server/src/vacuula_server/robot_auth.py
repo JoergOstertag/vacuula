@@ -95,10 +95,16 @@ def _check_gen3_request(req: RouterHandler, serial: str) -> None:
             _matched_layout[serial] = layout
             logger.info("Robot %s signature ok (layout %s)", serial, layout)
         return
+    # what the robot sent, to find its layout (the signature is a keyed hash,
+    # not the key; the key itself is never logged)
+    logger.debug("Robot %s signature not matched: method=%s path=%s date=%r body_len=%d "
+                 "signature=%r content_type=%r", serial, getattr(req, "command", "?"), req.path,
+                 req.headers.get("Date"), len(body), signature, req.headers.get("Content-Type"))
     _note(serial, "signature_mismatch", {
         "path": path,
         "ip": req.client_address[0] if req.client_address else None,
         "has_date": bool(req.headers.get("Date")),
+        "signature_len": len(signature),
     })
 
 

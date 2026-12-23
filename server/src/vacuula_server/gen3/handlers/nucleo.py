@@ -12,11 +12,13 @@ from sqlalchemy import select
 from typing import TYPE_CHECKING
 from vacuula_server.generation import get_gen3_robot_data, get_robot_by_serial, Generation
 from vacuula_server.conn import RobotConn, Gen2Gen3Conn
-import traceback
 if TYPE_CHECKING:
     from vacuula_server.handlers.router import RouterHandler
 
 logger = logging.getLogger(__name__)
+
+# two missed robot heartbeats (the robot sends one every 30 s)
+NUCLEO_READ_TIMEOUT_S = 60
 
 def nucleo_init(req: RouterHandler) -> None:
     """POST /vendors/neato/login - robot commands"""
@@ -30,7 +32,7 @@ def nucleo_init(req: RouterHandler) -> None:
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
     if hasattr(socket, "TCP_USER_TIMEOUT"):
         sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_USER_TIMEOUT, 20_000)
-    sock.settimeout(60)
+    sock.settimeout(NUCLEO_READ_TIMEOUT_S)
 
     req.send_response(200)
     req.send_header("Transfer-Encoding", "chunked")
@@ -49,9 +51,12 @@ def nucleo_init(req: RouterHandler) -> None:
             if not data:
                 break
             robot_data(serial, data)
+    except TimeoutError:
+        # the robot sends a heartbeat every 30 s; 60 s of silence means it
+        # dropped off (Wi-Fi), it logs in again by itself (log 2026-12-22/23)
+        logger.info("Robot %s sent nothing for %d s, closing its connection", serial, NUCLEO_READ_TIMEOUT_S)
     except Exception:
-        traceback.print_exc()
-        pass
+        logger.exception("Robot %s connection failed", serial)
     finally:
         if robot_connections.get(serial) is conn:
             del robot_connections[serial]
