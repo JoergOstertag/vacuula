@@ -6,9 +6,13 @@ requests, but the robots' signing scheme is not documented, and a wrong
 guess would lock out the real robots. So for now (user decision
 2026-12-23: "Log if wrong and Show in UI") this only checks and reports:
 
-- gen3: the "NEATOBOT <serial>:<signature>" header is compared with an
-  HMAC-SHA256 under the robot's stored secret key. The log names which of
-  the known string layouts matched, so the check can be made strict later.
+- gen3: the D7 signs "NEATOBOT <serial>:<signature>" with RSA (128-byte
+  signature in base64, seen 2026-12-23); without the robot's public key
+  (only the old Neato cloud had it) that cannot be checked, so it is only
+  logged once. A signature in hex is checked as HMAC-SHA256 under the
+  robot's stored key, in case other models sign that way.
+- gen3 second login: a login for a serial that is connected from another
+  address is noted (as for gen4).
 - gen3 re-link: POST /links for a known robot with a different secret key
   replaces the key; this is noted (it is how a robot is taken over).
 - gen4: robots keep no secret on the server, so the signature cannot be
@@ -20,6 +24,8 @@ that signs in a way we do not know yet does not flood its event list.
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import hmac
 import logging
@@ -36,6 +42,17 @@ KIND = "security"
 _lock = threading.Lock()
 _reported: set[tuple[str, str]] = set()      # (serial, code) noted this run
 _matched_layout: dict[str, str] = {}          # serial -> layout seen to match
+
+
+def rsa_signature_bits(signature: str) -> int | None:
+    """Key size if signature looks like an RSA signature in base64, else None."""
+    if all(c in "0123456789abcdefABCDEF" for c in signature):
+        return None  # hex: an HMAC, not RSA
+    try:
+        raw = base64.b64decode(signature, validate=True)
+    except (binascii.Error, ValueError):
+        return None
+    return len(raw) * 8 if len(raw) in (128, 256, 384, 512) else None
 
 
 def _note(serial: str, code: str, details: dict[str, Any], once: bool = True) -> None:
@@ -85,6 +102,12 @@ def _check_gen3_request(req: RouterHandler, serial: str) -> None:
     path = req.path.split("?", 1)[0]
     if path == "/links":
         return  # the key is set here; see check_gen3_relink
+    bits = rsa_signature_bits(signature.strip())
+    if bits is not None:
+        if _matched_layout.get(serial) != f"rsa{bits}":
+            _matched_layout[serial] = f"rsa{bits}"
+            logger.info("Robot %s signs with RSA-%d; not checkable without its public key", serial, bits)
+        return
     data = get_gen3_robot_data(serial)
     if data is None or not data.password:
         return  # unknown robot: the handlers answer that themselves
@@ -116,7 +139,11 @@ def check_gen3_relink(req: RouterHandler, serial: str, old_secret: str | None, n
         }, once=False)
 
 
-def check_gen4_login(serial: str, ip: str | None, previous_ip: str | None) -> None:
-    """A gen4 login for a serial that is connected from another address."""
+def check_second_login(serial: str, ip: str | None, previous_ip: str | None) -> None:
+    """A login (gen3 or gen4) for a serial that is connected from another address."""
     if previous_ip and ip and previous_ip != ip:
         _note(serial, "second_login", {"ip": ip, "connected_ip": previous_ip}, once=False)
+
+
+# gen4 name kept for its caller
+check_gen4_login = check_second_login

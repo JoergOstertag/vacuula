@@ -15,6 +15,8 @@ from vacuula_server.conn import RobotConn, Gen2Gen3Conn
 if TYPE_CHECKING:
     from vacuula_server.handlers.router import RouterHandler
 
+from vacuula_server.robot_auth import check_second_login
+
 logger = logging.getLogger(__name__)
 
 # two missed robot heartbeats (the robot sends one every 30 s)
@@ -41,6 +43,11 @@ def nucleo_init(req: RouterHandler) -> None:
 
     send_chunk(req.wfile, build_heartbeat())
     conn = RobotConn(serial, Generation.GEN3, Gen2Gen3Conn(gen3_data.password, req.wfile))
+    # report only: someone else logging in with this serial while it is connected
+    previous = robot_connections.get(serial)
+    previous_ip = getattr(previous, "ip", None) if previous is not None else None
+    conn.ip = req.client_address[0] if req.client_address else None
+    check_second_login(serial, conn.ip, previous_ip)
     robot_connections[serial] = conn
     logger.info("Robot %s connected", serial)
     notify_robots_changed()

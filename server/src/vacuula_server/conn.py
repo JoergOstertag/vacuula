@@ -23,6 +23,8 @@ class RobotConn:
         # self.addr = addr
 
         self.stop_event = threading.Event()
+        # peer address at login (gen3), to notice a second login from elsewhere
+        self.ip: str | None = None
 
 # from dataclasses import dataclass
 # from typing import Literal, Union
